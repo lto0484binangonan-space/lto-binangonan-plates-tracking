@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LTO Binangonan EO — Plate Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FBFBFA;
+    --surface: #FFFFFF;
+    --surface2: #F7F6F3;
+    --border: rgba(0,0,0,0.09);
+    --border2: rgba(0,0,0,0.15);
+    --text: #111111;
+    --text2: #787774;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --green-bg: #EAF3DE;
+    --green-text: #3B6D11;
+    --amber-bg: #FAEEDA;
+    --amber-text: #854F0B;
+    --red-bg: #FCEBEB;
+    --red-text: #A32D2D;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1A1A18;
+      --surface: #232321;
+      --surface2: #2C2C2A;
+      --border: rgba(255,255,255,0.09);
+      --border2: rgba(255,255,255,0.18);
+      --text: #EFEFED;
+      --text2: #888780;
+      --green-bg: #173404;
+      --green-text: #C0DD97;
+      --amber-bg: #412402;
+      --amber-text: #FAC775;
+      --red-bg: #501313;
+      --red-text: #F7C1C1;
+    }
+  }
+
+  body {
+    font-family: 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 3rem;
+  }
+
+  .top-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .top-bar-left h1 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .top-bar-left p {
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 2px;
+  }
+
+  .add-btn {
+    background: var(--text);
+    color: var(--surface);
+    border: none;
+    border-radius: var(--radius);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .add-btn:hover { opacity: 0.8; }
+  .add-btn:active { transform: scale(0.97); }
+
+  .main { padding: 20px; max-width: 900px; margin: 0 auto; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .stat {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+
+  .stat-val {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 2px;
+    line-height: 1.1;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  input[type="text"], input[type="date"], select {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 13px;
+    padding: 8px 11px;
+    outline: none;
+    transition: border-color 0.15s;
+    height: 36px;
+    font-family: inherit;
+  }
+  input[type="text"]:focus, input[type="date"]:focus, select:focus {
+    border-color: var(--text2);
+    box-shadow: 0 0 0 2px rgba(0,0,0,0.06);
+  }
+
+  .search-input { flex: 1; min-width: 150px; }
+  .filter-sel { width: 140px; }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 520px;
+  }
+
+  th {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 11px 14px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+
+  .plate-num {
+    font-family: 'SF Mono', 'Geist Mono', 'Courier New', monospace;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    font-size: 13px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 9999px;
+  }
+  .badge-claimed { background: var(--green-bg); color: var(--green-text); }
+  .badge-unclaimed { background: var(--amber-bg); color: var(--amber-text); }
+
+  .actions { display: flex; gap: 4px; }
+
+  .icon-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.12s;
+  }
+  .icon-btn:hover { background: var(--surface2); color: var(--text); }
+  .icon-btn.del:hover { background: var(--red-bg); color: var(--red-text); border-color: var(--red-text); }
+
+  .empty-row td {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text2);
+    font-size: 13px;
+  }
+
+  /* Modal */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 360px;
+    animation: slideUp 0.18s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.2rem;
+  }
+
+  .modal-header h2 { font-size: 15px; font-weight: 600; }
+
+  .close-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    padding: 2px;
+  }
+
+  .form-row { margin-bottom: 13px; }
+  .form-row label { display: block; font-size: 11px; color: var(--text2); margin-bottom: 5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .form-row input, .form-row select { width: 100%; }
+
+  .err-msg { font-size: 11px; color: var(--red-text); margin-top: 4px; display: none; }
+
+  .modal-footer {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+  }
+
+  .cancel-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 7px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text2);
+    font-family: inherit;
+  }
+  .cancel-btn:hover { background: var(--surface2); }
+
+  .save-btn {
+    background: var(--text);
+    color: var(--surface);
+    border: none;
+    border-radius: var(--radius);
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.15s;
+  }
+  .save-btn:hover { opacity: 0.8; }
+  .save-btn:active { transform: scale(0.97); }
+
+  /* Export bar */
+  .export-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+  }
+
+  .export-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+    transition: all 0.12s;
+  }
+  .export-btn:hover { background: var(--surface2); color: var(--text); }
+
+  @media (max-width: 480px) {
+    .top-bar { padding: 12px 14px; }
+    .main { padding: 14px; }
+    .stat-val { font-size: 22px; }
+    th, td { padding: 9px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-left">
+    <h1><i class="ti ti-license" aria-hidden="true"></i> LTO Binangonan EO</h1>
+    <p>Plate Release &amp; Claims Tracker</p>
+  </div>
+  <button class="add-btn" onclick="openModal()"><i class="ti ti-plus" aria-hidden="true"></i> Add plate</button>
+</div>
+
+<div class="main">
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total plates</div>
+      <div class="stat-val" id="s-total">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Unclaimed</div>
+      <div class="stat-val" id="s-unclaimed" style="color:var(--amber-text)">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Claimed</div>
+      <div class="stat-val" id="s-claimed" style="color:var(--green-text)">0</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" class="search-input" id="search" placeholder="Search plate, owner, or box…" oninput="render()">
+    <select class="filter-sel" id="filter" onchange="render()">
+      <option value="all">All statuses</option>
+      <option value="Unclaimed">Unclaimed</option>
+      <option value="Claimed">Claimed</option>
+    </select>
+  </div>
+
+  <div class="export-bar">
+    <button class="export-btn" onclick="exportCSV()"><i class="ti ti-download" aria-hidden="true"></i> Export CSV</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Plate no.</th>
+          <th>Owner name</th>
+          <th>Box no.</th>
+          <th>Date released</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h2 id="modal-title">Add plate record</h2>
+      <button class="close-btn" onclick="closeModal()" aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="form-row">
+      <label for="f-plate">Plate number</label>
+      <input type="text" id="f-plate" placeholder="e.g. ABC 1234" autocomplete="off">
+      <div class="err-msg" id="e-plate">Plate number is required.</div>
+    </div>
+    <div class="form-row">
+      <label for="f-owner">Owner name</label>
+      <input type="text" id="f-owner" placeholder="Full name" autocomplete="off">
+      <div class="err-msg" id="e-owner">Owner name is required.</div>
+    </div>
+    <div class="form-row">
+      <label for="f-box">Box number</label>
+      <input type="text" id="f-box" placeholder="e.g. B-12" autocomplete="off">
+    </div>
+    <div class="form-row">
+      <label for="f-date">Date released</label>
+      <input type="date" id="f-date">
+    </div>
+    <div class="form-row">
+      <label for="f-status">Status</label>
+      <select id="f-status">
+        <option value="Unclaimed">Unclaimed</option>
+        <option value="Claimed">Claimed</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+      <button class="save-btn" onclick="saveRecord()">Save record</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'lto_binangonan_plates_v1';
+let records = [];
+let editId = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    records = raw ? JSON.parse(raw) : [];
+  } catch(e) { records = []; }
+  render();
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch(e) {}
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s || '');
+  return d.innerHTML;
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const [y, m, day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]} ${y}`;
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const f = document.getElementById('filter').value;
+
+  const filtered = records.filter(r => {
+    const match = (r.plate||'').toLowerCase().includes(q) ||
+                  (r.owner||'').toLowerCase().includes(q) ||
+                  (r.box||'').toLowerCase().includes(q);
+    const statusOk = f === 'all' || r.status === f;
+    return match && statusOk;
+  });
+
+  document.getElementById('s-total').textContent = records.length;
+  document.getElementById('s-unclaimed').textContent = records.filter(r => r.status === 'Unclaimed').length;
+  document.getElementById('s-claimed').textContent = records.filter(r => r.status === 'Claimed').length;
+
+  const tbody = document.getElementById('tbody');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6"><i class="ti ti-inbox" style="font-size:22px;display:block;margin:0 auto 8px;" aria-hidden="true"></i>${records.length === 0 ? 'No plates recorded yet. Click <strong>Add plate</strong> to start.' : 'No matching records found.'}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => `
+    <tr>
+      <td><span class="plate-num">${esc(r.plate)}</span></td>
+      <td>${esc(r.owner)}</td>
+      <td>${esc(r.box || '—')}</td>
+      <td>${fmtDate(r.date)}</td>
+      <td><span class="badge ${r.status === 'Claimed' ? 'badge-claimed' : 'badge-unclaimed'}">${esc(r.status)}</span></td>
+      <td>
+        <div class="actions">
+          <button class="icon-btn" onclick="editRecord('${r.id}')" title="Edit" aria-label="Edit ${esc(r.plate)}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+          <button class="icon-btn" onclick="toggleStatus('${r.id}')" title="${r.status === 'Claimed' ? 'Mark as Unclaimed' : 'Mark as Claimed'}" aria-label="Toggle status"><i class="ti ti-${r.status === 'Claimed' ? 'refresh' : 'circle-check'}" aria-hidden="true"></i></button>
+          <button class="icon-btn del" onclick="deleteRecord('${r.id}')" title="Delete" aria-label="Delete ${esc(r.plate)}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openModal(id) {
+  editId = id || null;
+  document.getElementById('modal-title').textContent = id ? 'Edit plate record' : 'Add plate record';
+  if (id) {
+    const r = records.find(x => x.id === id);
+    document.getElementById('f-plate').value = r.plate || '';
+    document.getElementById('f-owner').value = r.owner || '';
+    document.getElementById('f-box').value = r.box || '';
+    document.getElementById('f-date').value = r.date || '';
+    document.getElementById('f-status').value = r.status || 'Unclaimed';
+  } else {
+    document.getElementById('f-plate').value = '';
+    document.getElementById('f-owner').value = '';
+    document.getElementById('f-box').value = '';
+    document.getElementById('f-date').value = '';
+    document.getElementById('f-status').value = 'Unclaimed';
+  }
+  ['e-plate','e-owner'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-plate').focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  editId = null;
+}
+
+function saveRecord() {
+  const plate = document.getElementById('f-plate').value.trim().toUpperCase();
+  const owner = document.getElementById('f-owner').value.trim();
+  let valid = true;
+  document.getElementById('e-plate').style.display = plate ? 'none' : 'block';
+  document.getElementById('e-owner').style.display = owner ? 'none' : 'block';
+  if (!plate || !owner) return;
+
+  const rec = {
+    plate,
+    owner,
+    box: document.getElementById('f-box').value.trim(),
+    date: document.getElementById('f-date').value,
+    status: document.getElementById('f-status').value
+  };
+
+  if (editId) {
+    const i = records.findIndex(r => r.id === editId);
+    records[i] = { ...records[i], ...rec };
+  } else {
+    records.unshift({ ...rec, id: uid(), createdAt: new Date().toISOString() });
+  }
+  save();
+  closeModal();
+  render();
+}
+
+function editRecord(id) { openModal(id); }
+
+function toggleStatus(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  r.status = r.status === 'Claimed' ? 'Unclaimed' : 'Claimed';
+  save();
+  render();
+}
+
+function deleteRecord(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  if (!confirm(`Delete plate "${r.plate}"? This cannot be undone.`)) return;
+  records = records.filter(x => x.id !== id);
+  save();
+  render();
+}
+
+function exportCSV() {
+  const headers = ['Plate Number','Owner Name','Box Number','Date Released','Status'];
+  const rows = records.map(r => [r.plate, r.owner, r.box||'', r.date||'', r.status]);
+  const csv = [headers, ...rows].map(row => row.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lto_binangonan_plates_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+document.getElementById('overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+load();
+</script>
+</body>
+</html>
